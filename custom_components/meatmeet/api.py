@@ -1,0 +1,112 @@
+"""Meatmeet's RainMaker cloud API. Never logs tokens, codes, sessions or emails."""
+
+from __future__ import annotations
+
+from typing import Any
+
+import logging
+
+import aiohttp
+
+from .const import BASE_URL
+
+_LOGGER = logging.getLogger(__name__)
+
+
+class ApiError(Exception):
+    """Network failure or a 5xx."""
+
+
+class ApiAuthError(Exception):
+    """The refresh token was refused: the user has to sign in again."""
+
+
+class ApiRejected(Exception):
+    """The cloud answered 4xx."""
+
+    def __init__(self, status: int) -> None:
+        super().__init__(f"HTTP {status}")
+        self.status = status
+
+
+async def _send(session: aiohttp.ClientSession, method: str, path: str, **kw: Any) -> Any:
+    try:
+        async with session.request(method, f"{BASE_URL}{path}", **kw) as resp:
+            if 400 <= resp.status < 500:
+                raise ApiRejected(resp.status)
+            resp.raise_for_status()
+            return await resp.json(content_type=None)
+    except (aiohttp.ClientError, TimeoutError, ValueError) as err:
+        raise ApiError(type(err).__name__) from err
+
+
+async def request_code(session: aiohttp.ClientSession, email: str) -> str:
+    """Ask Meatmeet to email a login code; returns the session to log in with."""
+    data = await _send(session, "POST", "/login2", json={"user_name": email})
+    return data["session"]
+
+
+async def login_with_code(
+    session: aiohttp.ClientSession, email: str, code: str, login_session: str
+) -> str:
+    """Returns the refresh token."""
+    data = await _send(
+        session,
+        "POST",
+        "/login2",
+        json={"user_name": email, "verification_code": code, "session": login_session},
+    )
+    return data["refreshtoken"]
+
+
+class MeatmeetApi:
+    def __init__(
+        self, session: aiohttp.ClientSession, email: str, refresh_token: str
+    ) -> None:
+        self._session = session
+        self._email = email
+        self.refresh_token = refresh_token
+        self._access_token = ""
+
+    async def refresh(self) -> None:
+        try:
+            data = await _send(
+                self._session,
+                "POST",
+                "/login2",
+                json={"user_name": self._email, "refreshtoken": self.refresh_token},
+            )
+        except ApiRejected as err:
+            raise ApiAuthError from err
+        self._access_token = data["accesstoken"]
+        self.refresh_token = data.get("refreshtoken", self.refresh_token)
+
+    async def _get(self, path: str, **params: str) -> Any:
+        for attempt in (0, 1):
+            try:
+                return await _send(
+                    self._session,
+                    "GET",
+                    path,
+                    params=params,
+                    headers={"Authorization": self._access_token},
+                )
+            except ApiRejected as err:
+                if err.status not in (401, 403) or attempt:
+                    raise
+                await self.refresh()
+
+    async def nodes(self) -> list[str]:
+        return (await self._get("/user/nodes"))["nodes"]
+
+    async def params(self, node_id: str) -> dict[str, dict[str, str]]:
+        return await self._get("/user/nodes/params", node_id=node_id)
+
+    async def connected(self, node_id: str) -> bool | None:
+        """Best effort: the status endpoint is the RainMaker standard, unverified."""
+        try:
+            data = await self._get("/user/nodes/status", node_id=node_id)
+            return bool(data["connectivity"]["connected"])
+        except (ApiError, ApiRejected, KeyError, TypeError, AttributeError) as err:
+            _LOGGER.debug("Connectivity unknown: %s", type(err).__name__)
+            return None

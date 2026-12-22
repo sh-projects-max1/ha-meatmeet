@@ -1,0 +1,8 @@
+# Test configuration only. The integration has no build step and no
+# dependencies beyond what Home Assistant already ships.
+
+[tool.pytest.ini_options]
+# Every test in tests_load is a coroutine; pytest-homeassistant-custom-component
+# needs this. The pure tests in tests/ are unaffected.
+asyncio_mode = "auto"
+testpaths = ["tests"]

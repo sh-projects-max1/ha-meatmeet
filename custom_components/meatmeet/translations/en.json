@@ -1,0 +1,32 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Meatmeet",
+        "description": "Enter the email address of your Meatmeet account. Meatmeet will email you a code.",
+        "data": {
+          "email": "Email"
+        }
+      },
+      "code": {
+        "title": "Meatmeet code",
+        "data": {
+          "code": "Code"
+        },
+        "data_description": {
+          "code": "Code from the Meatmeet email"
+        }
+      }
+    },
+    "error": {
+      "invalid_auth": "No Meatmeet account for that email",
+      "cannot_connect": "Could not reach the Meatmeet cloud",
+      "invalid_code": "That code was not accepted",
+      "unknown": "Unexpected error"
+    },
+    "abort": {
+      "already_configured": "That Meatmeet account is already set up.",
+      "reauth_successful": "Signed in again."
+    }
+  }
+}

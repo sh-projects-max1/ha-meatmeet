@@ -1,0 +1,54 @@
+"""Decoder tests against real frames (probe MACs replaced).
+
+    python -m pytest tests -q
+"""
+
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).parent))
+from pure import frames  # noqa: E402
+
+F1 = "4d45a63101aabbccddee012c0a1b00642a0a2a0a2a0a2a0a000001010000000000000000006020b71e0000000039cd781c00000000"
+F2 = "4d45a63102aabbccddee025a0c2100646d0c6d0cb50cbf0c000001000000000000000000006324d547000000000000000000000000"
+F3 = "4d45a63102aabbccddee02c60f230064850f750f960e950e00000100000000000000000000ed3aaf53000000000000000000000000"
+
+
+def check(frame, idx, sensors, meat, ambient):
+    p = frames.decode_probe(frame)
+    assert p.index == idx
+    assert list(p.sensors) == sensors
+    assert p.meat == meat
+    assert (p.ambient, p.battery, p.online) == (ambient, 100, True)
+
+
+def test_real_frames():
+    check(F1, 1, [26.04, 26.02, 26.02, 26.02, 26.02], 26.02, 27)
+    check(F2, 2, [31.62, 31.81, 31.81, 32.53, 32.63], 31.62, 33)
+    check(F3, 2, [40.38, 39.73, 39.57, 37.34, 37.33], 37.33, 35)
+
+
+def test_invalid_probe_frames():
+    assert frames.decode_probe("") is None
+    assert frames.decode_probe(None) is None
+    assert frames.decode_probe("zz") is None
+    assert frames.decode_probe(F1[:40]) is None  # too short
+    assert frames.decode_probe(F2.replace("6d0c", "0000", 1)) is None  # sensor 2 == 0
+    assert frames.decode_probe(F1.replace("aabbccddee01", "000000000000")) is None
+    assert frames.decode_probe(F1.replace("aabbccddee01", "ffffffffffff")) is None
+    assert frames.decode_probe(F1.replace("4d45a6", "4d45a7", 1)) is None  # command
+    assert frames.decode_probe(F1.replace("a63101", "a63100", 1)) is None  # index 0
+    assert frames.decode_probe(F1.replace("a63101", "a63105", 1)) is None  # index 5
+
+
+def test_negative_temperature_is_signed():
+    p = frames.decode_probe(F1.replace("2c0a", "0cfe", 1))  # sensor 1 = -5.00
+    assert p.sensors[0] == -5.0
+    assert p.meat == -5.0
+
+
+def test_base_frames():
+    assert frames.decode_hub_battery("4d4586015e") == 94
+    assert frames.decode_firmware("4d4581040100021b") == "1.0.2.27"
+    assert frames.decode_hub_battery("") is None
+    assert frames.decode_firmware("") is None

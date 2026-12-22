@@ -1,0 +1,45 @@
+name: Tests
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  pure:
+    name: Pure
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install pytest
+      - run: python -m pytest tests -q
+      - name: Nothing identifying is committed
+        run: |
+          if grep -rniE "@gmail\.com|htw\.com\.au|b8:f8:62|1f025a|dGRhKk" --exclude-dir=.git --exclude-dir=.github .; then
+            echo "Something identifying is committed"
+            exit 1
+          fi
+      - name: Assert the pure modules import no Home Assistant
+        run: |
+          for module in frames; do
+            if grep -q homeassistant "custom_components/meatmeet/$module.py"; then
+              echo "$module.py imports Home Assistant"
+              exit 1
+            fi
+          done
+
+  loading:
+    name: Loading
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install pytest-homeassistant-custom-component
+      - run: python -m pytest tests_load -q

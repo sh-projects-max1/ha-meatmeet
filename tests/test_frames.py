@@ -13,6 +13,9 @@ F1 = "4d45a63101aabbccddee012c0a1b00642a0a2a0a2a0a2a0a00000101000000000000000000
 F2 = "4d45a63102aabbccddee025a0c2100646d0c6d0cb50cbf0c000001000000000000000000006324d547000000000000000000000000"
 F3 = "4d45a63102aabbccddee02c60f230064850f750f960e950e00000100000000000000000000ed3aaf53000000000000000000000000"
 
+COOK = "4d45a63101aabbccddee01680d1d0064580d410d450d3d0d44160100012fa0a5020000000020b98325010000000000000000000000"
+IDLE = "4d45a63102aabbccddee02960b1f0064930b7a0b8f0b870b000001010000000000000000008d1faf25010000009cc61b0300000000"
+
 
 def check(frame, idx, sensors, meat, ambient):
     p = frames.decode_probe(frame)
@@ -26,6 +29,18 @@ def test_real_frames():
     check(F1, 1, [26.04, 26.02, 26.02, 26.02, 26.02], 26.02, 27)
     check(F2, 2, [31.62, 31.81, 31.81, 32.53, 32.63], 31.62, 33)
     check(F3, 2, [40.38, 39.73, 39.57, 37.34, 37.33], 37.33, 35)
+
+
+def test_target_and_cooking():
+    p = frames.decode_probe(COOK)
+    assert (p.index, list(p.sensors), p.meat, p.ambient, p.battery) == (
+        1, [34.32, 34.16, 33.93, 33.97, 33.89], 33.89, 29, 100)
+    assert (p.target, p.cooking) == (57.0, True)
+    p = frames.decode_probe(IDLE)
+    assert (p.index, p.meat, p.ambient, p.target, p.cooking) == (2, 29.38, 31, None, False)
+    for f in (F1, F2, F3):
+        p = frames.decode_probe(f)
+        assert (p.target, p.cooking) == (None, False)
 
 
 def test_invalid_probe_frames():

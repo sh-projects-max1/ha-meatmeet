@@ -12,7 +12,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from . import MeatmeetConfigEntry
-from .entity import MeatmeetEntity
+from .entity import MeatmeetEntity, MeatmeetProbeEntity
 
 
 async def async_setup_entry(
@@ -28,6 +28,7 @@ async def async_setup_entry(
                 ProbeTemperature(coordinator, node_id, probe, n),
                 ProbeAmbient(coordinator, node_id, probe, n),
                 ProbeBattery(coordinator, node_id, probe, n),
+                ProbeTarget(coordinator, node_id, probe, n),
                 *(ProbeShaft(coordinator, node_id, probe, n, i) for i in range(1, 6)),
             ]
     async_add_entities(entities)
@@ -46,23 +47,8 @@ class BaseBattery(MeatmeetEntity, SensorEntity):
         return self.node["battery"]
 
 
-class ProbeSensor(MeatmeetEntity, SensorEntity):
-    def __init__(self, coordinator, node_id, probe: str, n: str, key: str, name: str) -> None:
-        super().__init__(coordinator, node_id, f"{probe}_{key}")
-        self._probe = probe
-        self._attr_name = f"Probe {n} {name}"
-
-    @property
-    def _decoded(self):
-        return self.node["probes"].get(self._probe)
-
-    @property
-    def available(self) -> bool:
-        return (
-            super().available
-            and self._decoded is not None
-            and self.node["connected"] is not False
-        )
+class ProbeSensor(MeatmeetProbeEntity, SensorEntity):
+    pass
 
 
 class ProbeTemperature(ProbeSensor):
@@ -117,3 +103,15 @@ class ProbeBattery(ProbeSensor):
     @property
     def native_value(self):
         return self._decoded.battery
+
+
+class ProbeTarget(ProbeSensor):
+    _attr_device_class = SensorDeviceClass.TEMPERATURE
+    _attr_native_unit_of_measurement = UnitOfTemperature.CELSIUS
+
+    def __init__(self, coordinator, node_id, probe, n) -> None:
+        super().__init__(coordinator, node_id, probe, n, "target", "target")
+
+    @property
+    def native_value(self):
+        return self._decoded.target

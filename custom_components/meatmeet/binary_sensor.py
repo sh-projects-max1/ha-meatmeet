@@ -1,4 +1,4 @@
-"""Whether the Meatmeet base is connected to the cloud."""
+"""Whether the Meatmeet base is connected to the cloud, and whether each probe is cooking."""
 
 from __future__ import annotations
 
@@ -10,14 +10,21 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from . import MeatmeetConfigEntry
-from .entity import MeatmeetEntity
+from .entity import MeatmeetEntity, MeatmeetProbeEntity
 
 
 async def async_setup_entry(
     hass: HomeAssistant, entry: MeatmeetConfigEntry, async_add_entities: AddEntitiesCallback
 ) -> None:
     coordinator = entry.runtime_data
-    async_add_entities(Connected(coordinator, n) for n in coordinator.data)
+    entities: list[BinarySensorEntity] = []
+    for node_id, node in coordinator.data.items():
+        entities.append(Connected(coordinator, node_id))
+        entities += (
+            ProbeCooking(coordinator, node_id, probe, probe.removeprefix("Probe_"))
+            for probe in node["probes"]
+        )
+    async_add_entities(entities)
 
 
 class Connected(MeatmeetEntity, BinarySensorEntity):
@@ -34,3 +41,14 @@ class Connected(MeatmeetEntity, BinarySensorEntity):
     @property
     def is_on(self):
         return self.node["connected"]
+
+
+class ProbeCooking(MeatmeetProbeEntity, BinarySensorEntity):
+    _attr_device_class = BinarySensorDeviceClass.RUNNING
+
+    def __init__(self, coordinator, node_id, probe, n) -> None:
+        super().__init__(coordinator, node_id, probe, n, "cooking", "cooking")
+
+    @property
+    def is_on(self):
+        return self._decoded.cooking

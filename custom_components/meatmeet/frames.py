@@ -19,6 +19,8 @@ class Probe:
     ambient: int  # handle temperature, whole °C
     battery: int
     online: bool
+    target: float | None  # the cook's target °C from the app, None when no cook is set
+    cooking: bool  # a cook is running on this probe (the base shows OFF when not)
 
 
 def _bytes(frame: str | None) -> bytes | None:
@@ -46,7 +48,11 @@ def decode_probe(frame: str | None) -> Probe | None:
     if 0 in sensors[1:]:
         return None
     temps = tuple(s / 100 for s in sensors)
-    return Probe(raw[4], temps, min(temps), _i16(raw, 13), raw[15], raw[26] == 1)
+    target = _i16(raw, 24)
+    return Probe(
+        raw[4], temps, min(temps), _i16(raw, 13), raw[15], raw[26] == 1,
+        target / 100 if target else None, raw[28] == 1,
+    )
 
 
 def decode_hub_battery(frame: str | None) -> int | None:

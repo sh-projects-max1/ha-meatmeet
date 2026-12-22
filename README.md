@@ -22,7 +22,8 @@ One device, "Meatmeet":
 - For each probe N: **Probe N temperature** (the meat temperature, the lowest of the probe's
   five sensors, as the Meatmeet app shows it), **Probe N tip** and **Probe N sensor 2**–**sensor 5**
   (the five sensors along the shaft, numbered from the tip as in the app), **Probe N ambient temperature**
-  (the handle, whole °C) and **Probe N battery**.
+  (the handle, whole °C) **Probe N battery**, **Probe N target** (the cook's target from the app) and
+  **Probe N cooking** (on while a cook is running).
 
 A probe is unavailable when it is not reporting, or when the base is offline.
 

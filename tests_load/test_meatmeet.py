@@ -14,11 +14,13 @@ from custom_components.meatmeet.const import CONF_EMAIL, CONF_REFRESH_TOKEN, DOM
 
 EMAIL = "cook@example.com"
 NODE = "node1"
-PROBE = "4d45a63101aabbccddee012c0a1b00642a0a2a0a2a0a2a0a000001010000000000000000006020b71e0000000039cd781c00000000"
+PROBE = "4d45a63101aabbccddee01680d1d0064580d410d450d3d0d44160100012fa0a5020000000020b98325010000000000000000000000"
+IDLE = "4d45a63102aabbccddee02960b1f0064930b7a0b8f0b870b000001010000000000000000008d1faf25010000009cc61b0300000000"
 PARAMS = {
     "Barbecue box": {"Hub battery level": "4d4586015e", "Firmware version": "4d4581040100021b"},
     "Probe_1": {"Six sensor temp": PROBE},
-    "Probe_2": {"Six sensor temp": ""},
+    "Probe_2": {"Six sensor temp": IDLE},
+    "Probe_3": {"Six sensor temp": ""},
     "Time": {},
 }
 API = "custom_components.meatmeet"
@@ -98,16 +100,20 @@ async def test_setup_creates_entities(hass):
 
     ent = er.async_get(hass)
     temp = ent.async_get_entity_id("sensor", DOMAIN, f"{NODE}_Probe_1_temperature")
-    assert hass.states.get(temp).state == "26.02"
+    assert hass.states.get(temp).state == "33.89"
     tip = ent.async_get_entity_id("sensor", DOMAIN, f"{NODE}_Probe_1_sensor_1")
-    assert hass.states.get(tip).state == "26.04"
+    assert hass.states.get(tip).state == "34.32"
     assert hass.states.get(tip).name == "Meatmeet Probe 1 tip"
     s5 = ent.async_get_entity_id("sensor", DOMAIN, f"{NODE}_Probe_1_sensor_5")
-    assert hass.states.get(s5).state == "26.02"
+    assert hass.states.get(s5).state == "33.89"
     assert hass.states.get(ent.async_get_entity_id("sensor", DOMAIN, f"{NODE}_battery")).state == "94"
     assert hass.states.get(
         ent.async_get_entity_id("binary_sensor", DOMAIN, f"{NODE}_connected")
     ).state == "on"
-    # Probe 2's frame is empty, so it exists but is unavailable.
-    dead = ent.async_get_entity_id("sensor", DOMAIN, f"{NODE}_Probe_2_temperature")
+    assert hass.states.get("binary_sensor.meatmeet_probe_1_cooking").state == "on"
+    assert hass.states.get("sensor.meatmeet_probe_1_target").state == "57.0"
+    assert hass.states.get("binary_sensor.meatmeet_probe_2_cooking").state == "off"
+    assert hass.states.get("sensor.meatmeet_probe_2_target").state == "unknown"
+    # Probe 3's frame is empty, so it exists but is unavailable.
+    dead = ent.async_get_entity_id("sensor", DOMAIN, f"{NODE}_Probe_3_temperature")
     assert hass.states.get(dead).state == "unavailable"

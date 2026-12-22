@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.0
+
+New per probe: **Probe N cooking** (on while the Meatmeet app is running a cook on that probe, as the
+base shows it) and **Probe N target** (the cook's target temperature from the app, unknown when no cook is set).
+
 ## 0.2.0
 
 The five sensors along each probe's shaft are now their own temperature sensors (Probe N tip,

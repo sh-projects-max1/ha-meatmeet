@@ -27,3 +27,24 @@ class MeatmeetEntity(CoordinatorEntity[MeatmeetCoordinator]):
     @property
     def node(self) -> dict:
         return self.coordinator.data[self.node_id]
+
+
+class MeatmeetProbeEntity(MeatmeetEntity):
+    """A per-probe entity: unavailable when the probe isn't reporting or the base is offline."""
+
+    def __init__(self, coordinator, node_id, probe: str, n: str, key: str, name: str) -> None:
+        super().__init__(coordinator, node_id, f"{probe}_{key}")
+        self._probe = probe
+        self._attr_name = f"Probe {n} {name}"
+
+    @property
+    def _decoded(self):
+        return self.node["probes"].get(self._probe)
+
+    @property
+    def available(self) -> bool:
+        return (
+            super().available
+            and self._decoded is not None
+            and self.node["connected"] is not False
+        )

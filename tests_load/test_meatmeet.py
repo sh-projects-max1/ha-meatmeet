@@ -99,7 +99,11 @@ async def test_setup_creates_entities(hass):
     ent = er.async_get(hass)
     temp = ent.async_get_entity_id("sensor", DOMAIN, f"{NODE}_Probe_1_temperature")
     assert hass.states.get(temp).state == "26.02"
-    assert hass.states.get(temp).attributes["sensor_1"] == 26.04
+    tip = ent.async_get_entity_id("sensor", DOMAIN, f"{NODE}_Probe_1_sensor_1")
+    assert hass.states.get(tip).state == "26.04"
+    assert hass.states.get(tip).name == "Meatmeet Probe 1 tip"
+    s5 = ent.async_get_entity_id("sensor", DOMAIN, f"{NODE}_Probe_1_sensor_5")
+    assert hass.states.get(s5).state == "26.02"
     assert hass.states.get(ent.async_get_entity_id("sensor", DOMAIN, f"{NODE}_battery")).state == "94"
     assert hass.states.get(
         ent.async_get_entity_id("binary_sensor", DOMAIN, f"{NODE}_connected")

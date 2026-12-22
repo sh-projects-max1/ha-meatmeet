@@ -20,8 +20,9 @@ One device, "Meatmeet":
 
 - **Battery** (base) and **Connected** (base, cloud connectivity).
 - For each probe N: **Probe N temperature** (the meat temperature, the lowest of the probe's
-  five sensors, as the Meatmeet app shows it; the five readings are attributes `sensor_1`–`sensor_5`),
-  **Probe N ambient temperature** and **Probe N battery**.
+  five sensors, as the Meatmeet app shows it), **Probe N tip** and **Probe N sensor 2**–**sensor 5**
+  (the five sensors along the shaft, numbered from the tip as in the app), **Probe N ambient temperature**
+  (the handle, whole °C) and **Probe N battery**.
 
 A probe is unavailable when it is not reporting, or when the base is offline.
 

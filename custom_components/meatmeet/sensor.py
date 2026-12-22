@@ -1,4 +1,4 @@
-"""Meatmeet sensors: base battery, and per probe temperature, ambient, battery."""
+"""Meatmeet sensors: base battery, and per probe temperature, ambient, battery and the five shaft sensors."""
 
 from __future__ import annotations
 
@@ -28,6 +28,7 @@ async def async_setup_entry(
                 ProbeTemperature(coordinator, node_id, probe, n),
                 ProbeAmbient(coordinator, node_id, probe, n),
                 ProbeBattery(coordinator, node_id, probe, n),
+                *(ProbeShaft(coordinator, node_id, probe, n, i) for i in range(1, 6)),
             ]
     async_add_entities(entities)
 
@@ -76,9 +77,21 @@ class ProbeTemperature(ProbeSensor):
     def native_value(self):
         return round(self._decoded.meat, 2)
 
+
+class ProbeShaft(ProbeSensor):
+    """One of the five sensors along the shaft, numbered from the tip as in the app."""
+
+    _attr_device_class = SensorDeviceClass.TEMPERATURE
+    _attr_native_unit_of_measurement = UnitOfTemperature.CELSIUS
+    _attr_state_class = SensorStateClass.MEASUREMENT
+
+    def __init__(self, coordinator, node_id, probe, n, i: int) -> None:
+        super().__init__(coordinator, node_id, probe, n, f"sensor_{i}", "tip" if i == 1 else f"sensor {i}")
+        self._i = i
+
     @property
-    def extra_state_attributes(self):
-        return {f"sensor_{i}": t for i, t in enumerate(self._decoded.sensors, 1)}
+    def native_value(self):
+        return self._decoded.sensors[self._i - 1]
 
 
 class ProbeAmbient(ProbeSensor):

@@ -3,6 +3,9 @@
 Reads a Meatmeet X Pro wireless BBQ thermometer (a WiFi base with up to 4 probes).
 The device has no local API, so everything comes from Meatmeet's cloud.
 
+Unofficial: not made by, endorsed by or affiliated with Meatmeet. It signs in to the same cloud
+service the Meatmeet app uses, with your own account, and only reads from it.
+
 ## Install
 
 Copy `custom_components/meatmeet` into your Home Assistant `config/custom_components/`,

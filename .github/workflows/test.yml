@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read  # the private repo cannot be checked out without it
+  contents: read
 
 jobs:
   pure:

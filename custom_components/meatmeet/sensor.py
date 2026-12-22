@@ -28,7 +28,6 @@ async def async_setup_entry(
                 ProbeTemperature(coordinator, node_id, probe, n),
                 ProbeAmbient(coordinator, node_id, probe, n),
                 ProbeBattery(coordinator, node_id, probe, n),
-                ProbeTarget(coordinator, node_id, probe, n),
                 *(ProbeShaft(coordinator, node_id, probe, n, i) for i in range(1, 6)),
             ]
     async_add_entities(entities)
@@ -103,15 +102,3 @@ class ProbeBattery(ProbeSensor):
     @property
     def native_value(self):
         return self._decoded.battery
-
-
-class ProbeTarget(ProbeSensor):
-    _attr_device_class = SensorDeviceClass.TEMPERATURE
-    _attr_native_unit_of_measurement = UnitOfTemperature.CELSIUS
-
-    def __init__(self, coordinator, node_id, probe, n) -> None:
-        super().__init__(coordinator, node_id, probe, n, "target", "target")
-
-    @property
-    def native_value(self):
-        return self._decoded.target

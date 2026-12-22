@@ -83,20 +83,46 @@ class MeatmeetApi:
         self._access_token = data["accesstoken"]
         self.refresh_token = data.get("refreshtoken", self.refresh_token)
 
-    async def _get(self, path: str, **params: str) -> Any:
+    async def _call(self, method: str, path: str, **kw: Any) -> Any:
         for attempt in (0, 1):
             try:
                 return await _send(
                     self._session,
-                    "GET",
+                    method,
                     path,
-                    params=params,
                     headers={"Authorization": self._access_token},
+                    **kw,
                 )
             except ApiRejected as err:
                 if err.status not in (401, 403) or attempt:
                     raise
                 await self.refresh()
+
+    async def _get(self, path: str, **params: str) -> Any:
+        return await self._call("GET", path, params=params)
+
+    async def set_param(self, node_id: str, param: str, frame: str) -> None:
+        await self._call(
+            "PUT",
+            "/user/nodes/params",
+            params={"node_id": node_id},
+            json={"Barbecue box": {param: frame}},
+        )
+
+    async def history(
+        self, node_id: str, probe: int, start: int, end: int, start_id: str | None
+    ) -> dict:
+        """One page of a probe's readings, newest first."""
+        params = {
+            "node_id": node_id,
+            "param_name": f"Probe_{probe}.Six sensor temp",
+            "data_type": "string",
+            "start_time": start,
+            "end_time": end,
+        }
+        if start_id:
+            params["start_id"] = start_id
+        return await self._get("/user/nodes/simple_tsdata", **params)
 
     async def nodes(self) -> list[str]:
         return (await self._get("/user/nodes"))["nodes"]

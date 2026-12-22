@@ -67,3 +67,55 @@ def test_base_frames():
     assert frames.decode_firmware("4d4581040100021b") == "1.0.2.27"
     assert frames.decode_hub_battery("") is None
     assert frames.decode_firmware("") is None
+
+
+MAC = "aabbccddee01"
+
+
+def test_in_base_and_mac():
+    assert frames.decode_probe(IDLE).in_base is True
+    assert frames.decode_probe(COOK).in_base is False
+    assert frames.decode_probe(IDLE).mac == "aabbccddee02"
+    assert frames.decode_probe(COOK).mac == MAC
+
+
+def test_encoders():
+    assert frames.frame_target(MAC, 31.0) == "4d452908aabbccddee011c0c"
+    assert frames.frame_target(MAC, 60.0) == "4d452908aabbccddee017017"
+    assert frames.frame_target(MAC, None) == "4d452908aabbccddee010000"
+    assert frames.frame_target(MAC, 0) == "4d452908aabbccddee010000"
+    assert frames.frame_cook_start(MAC, 1797910475) == "4d45300caabbccddee01011797910475"
+    assert frames.frame_cook_stop(MAC) == "4d453007aabbccddee0102"
+    assert frames.frame_buzzer(True) == "4d45020101"
+    assert frames.frame_unit(False) == "4d45030100"
+
+
+def test_buzzer_and_unit_decoders():
+    assert frames.decode_buzzer("4d45820101") is True
+    assert frames.decode_buzzer("4d45820100") is False
+    assert frames.decode_buzzer("") is None
+    assert frames.decode_buzzer("4d45830101") is None
+    assert frames.decode_unit_celsius("4d45830101") is True
+    assert frames.decode_unit_celsius("4d45830100") is False
+    assert frames.decode_unit_celsius("4d45820101") is None
+
+
+def test_history():
+    response = {"ts_data": [{"node_id": "n", "params": [{"param_name": "p", "values": [
+        {"ts": 200, "val": IDLE}, {"ts": 150, "val": "zz"}, {"ts": 100, "val": IDLE}]}],
+        "next_id": "abc"}]}
+    got = frames.decode_history(response)
+    assert [ts for ts, _ in got] == [200, 100]
+    assert got[0][1].index == 2
+    assert frames.history_next_id(response) == "abc"
+    empty = {"ts_data": [{"node_id": "n", "params": None}]}
+    assert frames.decode_history(empty) == []
+    assert frames.history_next_id(empty) is None
+
+
+def test_presets():
+    labels = [label for label, _ in frames.PRESETS]
+    assert len(labels) == 19 == len(set(labels))
+    assert all(45 <= c <= 80 for _, c in frames.PRESETS)
+    assert ("Beef · medium rare · 57 °C", 57) in frames.PRESETS
+    assert labels[-1] == "Other · 65 °C"

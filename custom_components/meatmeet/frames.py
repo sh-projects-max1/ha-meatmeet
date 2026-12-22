@@ -21,6 +21,8 @@ class Probe:
     online: bool
     target: float | None  # the cook's target °C from the app, None when no cook is set
     cooking: bool  # a cook is running on this probe (the base shows OFF when not)
+    mac: str  # the probe's address as it appears in its frames, lowercase hex
+    in_base: bool  # docked in the base (and charging)
 
 
 def _bytes(frame: str | None) -> bytes | None:
@@ -51,7 +53,7 @@ def decode_probe(frame: str | None) -> Probe | None:
     target = _i16(raw, 24)
     return Probe(
         raw[4], temps, min(temps), _i16(raw, 13), raw[15], raw[26] == 1,
-        target / 100 if target else None, raw[28] == 1,
+        target / 100 if target else None, raw[28] == 1, mac.hex(), raw[27] != 0,
     )
 
 
@@ -63,3 +65,68 @@ def decode_hub_battery(frame: str | None) -> int | None:
 def decode_firmware(frame: str | None) -> str | None:
     raw = _bytes(frame)
     return ".".join(str(b) for b in raw[4 : 4 + raw[3]]) if raw and len(raw) > 4 else None
+
+
+def decode_buzzer(frame: str | None) -> bool | None:
+    raw = _bytes(frame)
+    return raw[4] == 1 if raw and len(raw) == 5 and raw[2:4] == b"\x82\x01" else None
+
+
+def decode_unit_celsius(frame: str | None) -> bool | None:
+    raw = _bytes(frame)
+    return raw[4] == 1 if raw and len(raw) == 5 and raw[2:4] == b"\x83\x01" else None
+
+
+def frame_buzzer(on: bool) -> str:
+    return f"4d4502010{int(on)}"
+
+
+def frame_unit(celsius: bool) -> str:
+    return f"4d4503010{int(celsius)}"
+
+
+def frame_target(mac: str, celsius: float | None) -> str:
+    """Set a probe's target; None or 0 clears it."""
+    value = round((celsius or 0) * 100)
+    return f"4d452908{mac}{value.to_bytes(2, 'little', signed=True).hex()}"
+
+
+def frame_cook_start(mac: str, now: int) -> str:
+    # the app writes the Unix time as its ten decimal digits, typed as hex characters
+    return f"4d45300c{mac}01{now:010d}"
+
+
+def frame_cook_stop(mac: str) -> str:
+    return f"4d453007{mac}02"
+
+
+def decode_history(response: dict) -> list[tuple[int, Probe]]:
+    """(unix seconds, probe) for every readable reading in one page, in the order given."""
+    out = []
+    for node in (response or {}).get("ts_data") or []:
+        for param in node.get("params") or []:
+            for value in param.get("values") or []:
+                probe = decode_probe(value.get("val"))
+                if probe is not None:
+                    out.append((int(value["ts"]), probe))
+    return out
+
+
+def history_next_id(response: dict) -> str | None:
+    return next((n["next_id"] for n in (response or {}).get("ts_data") or [] if n.get("next_id")), None)
+
+
+# The Meatmeet app's own default doneness table: (option label, °C).
+PRESETS: list[tuple[str, int]] = [
+    (f"{name} · {c} °C", c)
+    for name, c in [
+        ("Beef · rare", 52), ("Beef · medium rare", 57), ("Beef · medium", 63),
+        ("Beef · medium well", 69), ("Beef · well done", 74),
+        ("Lamb · rare", 49), ("Lamb · medium rare", 54), ("Lamb · medium", 60),
+        ("Lamb · medium well", 65), ("Lamb · well done", 71),
+        ("Pork · medium", 63), ("Pork · medium well", 66), ("Pork · well done", 71),
+        ("Poultry · medium well", 74), ("Poultry · well done", 77),
+        ("Fish · medium", 52), ("Fish · medium well", 60), ("Fish · well done", 64),
+        ("Other", 65),
+    ]
+]

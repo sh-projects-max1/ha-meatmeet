@@ -28,5 +28,42 @@
       "already_configured": "That Meatmeet account is already set up.",
       "reauth_successful": "Signed in again."
     }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Meatmeet options",
+        "data": {
+          "scan_interval": "Update interval (seconds)"
+        },
+        "data_description": {
+          "scan_interval": "How often to ask Meatmeet's cloud for new readings, 5 to 60 seconds."
+        }
+      }
+    }
+  },
+  "services": {
+    "get_history": {
+      "name": "Get history",
+      "description": "Returns a probe's readings from Meatmeet's cloud for a time range, oldest first.",
+      "fields": {
+        "probe": {
+          "name": "Probe",
+          "description": "Probe number, 1 to 4."
+        },
+        "start": {
+          "name": "Start",
+          "description": "Start of the range. Defaults to 3 hours ago."
+        },
+        "end": {
+          "name": "End",
+          "description": "End of the range. Defaults to now."
+        },
+        "config_entry_id": {
+          "name": "Config entry",
+          "description": "Which Meatmeet account to ask. Only needed when more than one is set up."
+        }
+      }
+    }
   }
 }

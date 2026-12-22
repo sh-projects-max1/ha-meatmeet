@@ -1,4 +1,4 @@
-"""Whether the Meatmeet base is connected to the cloud, and whether each probe is cooking."""
+"""Whether the Meatmeet base is connected to the cloud, and whether each probe is docked in it."""
 
 from __future__ import annotations
 
@@ -21,7 +21,7 @@ async def async_setup_entry(
     for node_id, node in coordinator.data.items():
         entities.append(Connected(coordinator, node_id))
         entities += (
-            ProbeCooking(coordinator, node_id, probe, probe.removeprefix("Probe_"))
+            ProbeCharging(coordinator, node_id, probe, probe.removeprefix("Probe_"))
             for probe in node["probes"]
         )
     async_add_entities(entities)
@@ -43,12 +43,14 @@ class Connected(MeatmeetEntity, BinarySensorEntity):
         return self.node["connected"]
 
 
-class ProbeCooking(MeatmeetProbeEntity, BinarySensorEntity):
-    _attr_device_class = BinarySensorDeviceClass.RUNNING
+class ProbeCharging(MeatmeetProbeEntity, BinarySensorEntity):
+    """The app calls a docked probe "charging"."""
+
+    _attr_device_class = BinarySensorDeviceClass.BATTERY_CHARGING
 
     def __init__(self, coordinator, node_id, probe, n) -> None:
-        super().__init__(coordinator, node_id, probe, n, "cooking", "cooking")
+        super().__init__(coordinator, node_id, probe, n, "charging", "charging")
 
     @property
     def is_on(self):
-        return self._decoded.cooking
+        return self._decoded.in_base

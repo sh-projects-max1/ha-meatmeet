@@ -145,6 +145,9 @@ class MeatmeetConfigFlow(ConfigFlow, domain=DOMAIN):
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
         if user_input is not None:
+            # an account entry may have learned this address since the discovery was shown
+            if any(self._address in e.data.get(CONF_BLE_ADDRESSES, []) for e in self._async_current_entries()):
+                return self.async_abort(reason="already_configured")
             return self.async_create_entry(title=BLE_TITLE, data={CONF_ADDRESS: self._address})
         return self.async_show_form(
             step_id="bluetooth_confirm", description_placeholders={"name": self._name}

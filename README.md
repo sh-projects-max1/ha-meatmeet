@@ -73,8 +73,8 @@ through Meatmeet's cloud (within a few seconds).
 
 ## History
 
-`meatmeet.get_history` returns a probe's readings from Meatmeet's cloud (needs the account) (oldest first, at most
-5,000 per call):
+`meatmeet.get_history` returns a probe's readings from Meatmeet's cloud (oldest first, at most
+5,000 per call; it needs the account):
 
 ```yaml
 action: meatmeet.get_history

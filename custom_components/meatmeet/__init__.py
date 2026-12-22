@@ -20,6 +20,7 @@ from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
+from homeassistant.util import dt as dt_util
 
 from . import frames
 from .api import ApiAuthError, ApiError, ApiRejected, MeatmeetApi
@@ -129,8 +130,9 @@ async def async_setup(hass: HomeAssistant, config: dict) -> bool:
         coordinator = loaded[0].runtime_data
         probe = call.data["probe"]
         now = datetime.now(timezone.utc)
-        end = int(call.data.get("end", now).timestamp())
-        start = int(call.data.get("start", now - timedelta(hours=3)).timestamp())
+        # as_utc reads a time without a zone in Home Assistant's time zone, not the host's
+        end = int(dt_util.as_utc(call.data.get("end", now)).timestamp())
+        start = int(dt_util.as_utc(call.data.get("start", now - timedelta(hours=3))).timestamp())
         # a base is one node; the first is used
         node_id = coordinator.nodes[0]
         readings: list[tuple[int, frames.Probe]] = []

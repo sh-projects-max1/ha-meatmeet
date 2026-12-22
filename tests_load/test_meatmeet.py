@@ -31,6 +31,7 @@ PARAMS = {
         "SN": "serial123",
         "Insert probe mac": "4d45a808aabbccddee01",
         "Other frame": "4d45a808aabbccddee02ff",
+        "Target temp": "4d45a908cafecafecafe1c0c",  # a probe that isn't reporting now
     },
     "Probe_1": {"Six sensor temp": PROBE},
     "Probe_2": {"Six sensor temp": IDLE},
@@ -285,7 +286,7 @@ async def test_diagnostics(hass):
 
     entry = await _setup(hass)
     text = json.dumps(await async_get_config_entry_diagnostics(hass, entry))
-    for secret in (EMAIL, '"rt"', NODE, "aabbccddee", "b0b1b2b3b4b5", "serial123"):
+    for secret in (EMAIL, '"rt"', NODE, "aabbccddee", "b0b1b2b3b4b5", "serial123", "cafecafecafe"):
         assert secret not in text
     assert "<probe 2 mac>" in text
 

@@ -12,8 +12,8 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from . import MeatmeetConfigEntry, frames
 from .entity import MeatmeetEntity, MeatmeetProbeEntity
 
-# The app uses the "Buzzer status" param as its mailbox for cook start/stop on this model.
-COOK_PARAM = "Buzzer status"
+# On this model the app also uses the "Buzzer status" param as its mailbox for cook start/stop.
+COMMAND_PARAM = "Buzzer status"
 
 
 async def async_setup_entry(
@@ -46,10 +46,10 @@ class Buzzer(MeatmeetEntity, SwitchEntity):
         return self._optimistic(self.node["buzzer"])
 
     async def async_turn_on(self, **kwargs) -> None:
-        await self._write(COOK_PARAM, frames.frame_buzzer(True), True)
+        await self._write(COMMAND_PARAM, frames.frame_buzzer(True), True)
 
     async def async_turn_off(self, **kwargs) -> None:
-        await self._write(COOK_PARAM, frames.frame_buzzer(False), False)
+        await self._write(COMMAND_PARAM, frames.frame_buzzer(False), False)
 
 
 class ProbeCooking(MeatmeetProbeEntity, SwitchEntity):
@@ -69,8 +69,8 @@ class ProbeCooking(MeatmeetProbeEntity, SwitchEntity):
         if self._decoded.target is None:
             raise HomeAssistantError(f"Set a target for probe {self._n} first")
         await self._write(
-            COOK_PARAM, frames.frame_cook_start(self._decoded.mac, int(time.time())), True
+            COMMAND_PARAM, frames.frame_cook_start(self._decoded.mac, int(time.time())), True
         )
 
     async def async_turn_off(self, **kwargs) -> None:
-        await self._write(COOK_PARAM, frames.frame_cook_stop(self._decoded.mac), False)
+        await self._write(COMMAND_PARAM, frames.frame_cook_stop(self._decoded.mac), False)

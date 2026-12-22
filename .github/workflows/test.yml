@@ -5,7 +5,8 @@ on:
   pull_request:
   workflow_dispatch:
 
-permissions: {}
+permissions:
+  contents: read  # the private repo cannot be checked out without it
 
 jobs:
   pure:

@@ -11,6 +11,7 @@ import aiohttp
 from .const import BASE_URL
 
 _LOGGER = logging.getLogger(__name__)
+TIMEOUT = aiohttp.ClientTimeout(total=20)
 
 
 class ApiError(Exception):
@@ -31,7 +32,8 @@ class ApiRejected(Exception):
 
 async def _send(session: aiohttp.ClientSession, method: str, path: str, **kw: Any) -> Any:
     try:
-        async with session.request(method, f"{BASE_URL}{path}", **kw) as resp:
+        # explicit: the shared session would otherwise wait up to 5 min and stall the 10 s polling
+        async with session.request(method, f"{BASE_URL}{path}", timeout=TIMEOUT, **kw) as resp:
             if 400 <= resp.status < 500:
                 raise ApiRejected(resp.status)
             resp.raise_for_status()

@@ -72,16 +72,13 @@ async def test_flow_bad_code(hass):
 
 async def test_flow_already_configured(hass):
     MockConfigEntry(domain=DOMAIN, unique_id=EMAIL, data={}).add_to_hass(hass)
-    with patch(f"{API}.config_flow.request_code", AsyncMock(return_value="s")), patch(
-        f"{API}.config_flow.login_with_code", AsyncMock(return_value="rt")
-    ):
+    request = AsyncMock(return_value="s")
+    with patch(f"{API}.config_flow.request_code", request):
         result = await _start(hass)
         result = await hass.config_entries.flow.async_configure(
             result["flow_id"], {"email": EMAIL.upper()}
         )
-        result = await hass.config_entries.flow.async_configure(
-            result["flow_id"], {"code": "123456"}
-        )
+    request.assert_not_called()  # aborts before Meatmeet emails a code
     assert result["type"] == FlowResultType.ABORT
     assert result["reason"] == "already_configured"
 

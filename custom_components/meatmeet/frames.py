@@ -56,4 +56,4 @@ def decode_hub_battery(frame: str | None) -> int | None:
 
 def decode_firmware(frame: str | None) -> str | None:
     raw = _bytes(frame)
-    return ".".join(str(b) for b in raw[4:]) if raw and len(raw) > 4 else None
+    return ".".join(str(b) for b in raw[4 : 4 + raw[3]]) if raw and len(raw) > 4 else None

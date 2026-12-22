@@ -24,6 +24,10 @@ class MeatmeetConfigFlow(ConfigFlow, domain=DOMAIN):
         errors: dict[str, str] = {}
         if user_input is not None:
             self._email = user_input[CONF_EMAIL].strip()
+            if self.source != "reauth":
+                # before the code is emailed, not after the user has typed it in
+                await self.async_set_unique_id(self._email.lower())
+                self._abort_if_unique_id_configured()
             try:
                 self._session = await request_code(
                     async_get_clientsession(self.hass), self._email
@@ -68,8 +72,6 @@ class MeatmeetConfigFlow(ConfigFlow, domain=DOMAIN):
                     return self.async_update_reload_and_abort(
                         self._get_reauth_entry(), data_updates=data
                     )
-                await self.async_set_unique_id(self._email.lower())
-                self._abort_if_unique_id_configured()
                 return self.async_create_entry(title="Meatmeet", data=data)
         return self.async_show_form(
             step_id="code",

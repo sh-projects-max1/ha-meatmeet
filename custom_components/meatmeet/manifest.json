@@ -1,6 +1,9 @@
 {
   "domain": "meatmeet",
   "name": "Meatmeet",
+  "categories": [
+    "appliances_cleaning.cooking"
+  ],
   "codeowners": [
     "@sh-projects-max"
   ],

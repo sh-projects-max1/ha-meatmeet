@@ -77,6 +77,44 @@ def decode_unit_celsius(frame: str | None) -> bool | None:
     return raw[4] == 1 if raw and len(raw) == 5 and raw[2:4] == b"\x83\x01" else None
 
 
+def decode_usb_power(frame: str | None) -> bool | None:
+    raw = _bytes(frame)
+    return raw[4] != 0 if raw and len(raw) == 5 and raw[2:4] == b"\x87\x01" else None
+
+
+def normalize_address(value: str | None) -> str | None:
+    """"B8:..:EE" upper-case from whatever the cloud sends; it appends a stray character."""
+    digits = "".join(c for c in (value or "") if c in "0123456789abcdefABCDEF")
+    if len(digits) != 12:
+        return None
+    return ":".join(digits[i : i + 2] for i in range(0, 12, 2)).upper()
+
+
+def crc8(data: bytes) -> int:
+    """CRC-8, polynomial 0x07, init 0x00, no reflection, no final xor."""
+    crc = 0
+    for byte in data:
+        crc ^= byte
+        for _ in range(8):
+            crc = ((crc << 1) ^ 0x07) & 0xFF if crc & 0x80 else (crc << 1) & 0xFF
+    return crc
+
+
+def split_notification(data: bytes) -> str | None:
+    """One Bluetooth notification as the frame's lowercase hex, or None if it isn't one frame.
+
+    Unsolicited frames carry a trailing CRC-8 over the frame; replies to our queries don't.
+    shortcut: assumes one whole frame per notification, add reassembly if a proxy with a small MTU splits them
+    """
+    if len(data) < 4 or data[:2] != b"ME":
+        return None
+    size = 4 + data[3]
+    extra = len(data) - size
+    if extra not in (0, 1) or (extra and data[size] != crc8(data[:size])):
+        return None
+    return data[:size].hex()
+
+
 def frame_buzzer(on: bool) -> str:
     return f"4d4502010{int(on)}"
 

@@ -3,6 +3,14 @@
     "step": {
       "user": {
         "title": "Meatmeet",
+        "description": "How do you want to connect to your Meatmeet base?",
+        "menu_options": {
+          "cloud": "Sign in with a Meatmeet account",
+          "bluetooth_pick": "Connect over Bluetooth"
+        }
+      },
+      "cloud": {
+        "title": "Meatmeet account",
         "description": "Enter the email address of your Meatmeet account. Meatmeet will email you a code.",
         "data": {
           "email": "Email"
@@ -16,6 +24,16 @@
         "data_description": {
           "code": "Code from the Meatmeet email"
         }
+      },
+      "bluetooth_confirm": {
+        "title": "Meatmeet over Bluetooth",
+        "description": "Set up the Meatmeet base {name} over Bluetooth? No account is needed."
+      },
+      "bluetooth_pick": {
+        "title": "Meatmeet over Bluetooth",
+        "data": {
+          "address": "Base"
+        }
       }
     },
     "error": {
@@ -25,8 +43,9 @@
       "unknown": "Unexpected error"
     },
     "abort": {
-      "already_configured": "That Meatmeet account is already set up.",
-      "reauth_successful": "Signed in again."
+      "already_configured": "That Meatmeet base or account is already set up.",
+      "reauth_successful": "Signed in again.",
+      "no_devices_found": "No Meatmeet base was found over Bluetooth. Switch it on and keep it close to Home Assistant's Bluetooth adapter or proxy."
     }
   },
   "options": {

@@ -8,18 +8,13 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from . import MeatmeetConfigEntry, frames
-from .entity import MeatmeetProbeEntity
+from .entity import MeatmeetProbeEntity, add_probe_entities
 
 
 async def async_setup_entry(
     hass: HomeAssistant, entry: MeatmeetConfigEntry, async_add_entities: AddEntitiesCallback
 ) -> None:
-    coordinator = entry.runtime_data
-    async_add_entities(
-        ProbeTarget(coordinator, node_id, probe, probe.removeprefix("Probe_"))
-        for node_id, node in coordinator.data.items()
-        for probe in node["probes"]
-    )
+    add_probe_entities(entry, async_add_entities, lambda c, node, probe, n: [ProbeTarget(c, node, probe, n)])
 
 
 class ProbeTarget(MeatmeetProbeEntity, NumberEntity):
@@ -30,8 +25,8 @@ class ProbeTarget(MeatmeetProbeEntity, NumberEntity):
     _attr_native_step = 0.5
     _attr_mode = NumberMode.BOX
 
-    def __init__(self, coordinator, node_id, probe, n) -> None:
-        super().__init__(coordinator, node_id, probe, n, "target", "target")
+    def __init__(self, coordinator, node_key, probe, n) -> None:
+        super().__init__(coordinator, node_key, probe, n, "target", "target")
 
     @property
     def native_value(self):

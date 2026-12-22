@@ -27,7 +27,7 @@ jobs:
           fi
       - name: Assert the pure modules import no Home Assistant
         run: |
-          for module in frames; do
+          for module in frames merge; do
             if grep -q homeassistant "custom_components/meatmeet/$module.py"; then
               echo "$module.py imports Home Assistant"
               exit 1
@@ -42,5 +42,5 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: "3.13"
-      - run: pip install pytest-homeassistant-custom-component
+      - run: pip install pytest-homeassistant-custom-component bleak bleak-retry-connector bluetooth-adapters bluetooth-auto-recovery bluetooth-data-tools dbus-fast habluetooth aiousbwatcher pyserial
       - run: python -m pytest tests_load -q

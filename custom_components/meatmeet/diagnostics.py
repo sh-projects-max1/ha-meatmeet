@@ -1,4 +1,4 @@
-"""Diagnostics with the account, node and probe identifiers removed."""
+"""Diagnostics with the account, node, Bluetooth and probe identifiers removed."""
 
 from __future__ import annotations
 
@@ -10,7 +10,7 @@ from homeassistant.components.diagnostics import async_redact_data
 from homeassistant.core import HomeAssistant
 
 from . import MeatmeetConfigEntry
-from .const import CONF_EMAIL, CONF_REFRESH_TOKEN
+from .const import CONF_ADDRESS, CONF_BLE_ADDRESSES, CONF_EMAIL, CONF_REFRESH_TOKEN
 
 HUB_KEYS = {"BLE MAC", "SN", "Probe bond mac", "Insert probe mac"}
 # hub frames that carry a probe address right after the length byte, also for probes not reporting now
@@ -21,7 +21,8 @@ async def async_get_config_entry_diagnostics(
     hass: HomeAssistant, entry: MeatmeetConfigEntry
 ) -> dict[str, Any]:
     nodes = {}
-    for i, node in enumerate(entry.runtime_data.data.values(), 1):
+    links = entry.runtime_data.links
+    for i, (key, node) in enumerate(entry.runtime_data.data.items(), 1):
         hub = json.dumps(async_redact_data(node["hub"], HUB_KEYS))
         labels = {
             v[8:20]: "<probe mac>"
@@ -37,6 +38,10 @@ async def async_get_config_entry_diagnostics(
         }
         nodes[f"node_{i}"] = {
             "connected": node["connected"],
+            "bluetooth": node["bluetooth"],
+            "keep_awake": links[key].keep_awake if key in links else None,
+            "usb_power": node["usb_power"],
+            "reachable": node["reachable"],
             "battery": node["battery"],
             "buzzer": node["buzzer"],
             "celsius": node["celsius"],
@@ -44,7 +49,7 @@ async def async_get_config_entry_diagnostics(
             "hub": json.loads(hub),
         }
     return {
-        "entry": async_redact_data(dict(entry.data), {CONF_EMAIL, CONF_REFRESH_TOKEN}),
+        "entry": async_redact_data(dict(entry.data), {CONF_EMAIL, CONF_REFRESH_TOKEN, CONF_ADDRESS, CONF_BLE_ADDRESSES}),
         "options": dict(entry.options),
         "nodes": nodes,
     }

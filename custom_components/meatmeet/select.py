@@ -8,7 +8,7 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.restore_state import RestoreEntity
 
 from . import MeatmeetConfigEntry, frames
-from .entity import MeatmeetEntity, MeatmeetProbeEntity
+from .entity import MeatmeetEntity, MeatmeetProbeEntity, add_probe_entities
 
 CUSTOM = "Custom"
 PRESET_TEMPS = dict(frames.PRESETS)
@@ -19,14 +19,8 @@ async def async_setup_entry(
     hass: HomeAssistant, entry: MeatmeetConfigEntry, async_add_entities: AddEntitiesCallback
 ) -> None:
     coordinator = entry.runtime_data
-    entities: list[SelectEntity] = []
-    for node_id, node in coordinator.data.items():
-        entities.append(DisplayUnit(coordinator, node_id))
-        entities += (
-            ProbePreset(coordinator, node_id, probe, probe.removeprefix("Probe_"))
-            for probe in node["probes"]
-        )
-    async_add_entities(entities)
+    async_add_entities(DisplayUnit(coordinator, node_key) for node_key in coordinator.data)
+    add_probe_entities(entry, async_add_entities, lambda c, node, probe, n: [ProbePreset(c, node, probe, n)])
 
 
 class DisplayUnit(MeatmeetEntity, SelectEntity):
@@ -35,8 +29,8 @@ class DisplayUnit(MeatmeetEntity, SelectEntity):
     _attr_name = "Display unit"
     _attr_options = UNITS
 
-    def __init__(self, coordinator, node_id) -> None:
-        super().__init__(coordinator, node_id, "display_unit")
+    def __init__(self, coordinator, node_key) -> None:
+        super().__init__(coordinator, node_key, "display_unit")
 
     @property
     def available(self) -> bool:
@@ -54,8 +48,8 @@ class DisplayUnit(MeatmeetEntity, SelectEntity):
 class ProbePreset(MeatmeetProbeEntity, SelectEntity, RestoreEntity):
     _attr_options = [label for label, _ in frames.PRESETS] + [CUSTOM]
 
-    def __init__(self, coordinator, node_id, probe, n) -> None:
-        super().__init__(coordinator, node_id, probe, n, "preset", "preset")
+    def __init__(self, coordinator, node_key, probe, n) -> None:
+        super().__init__(coordinator, node_key, probe, n, "preset", "preset")
         self._last: str | None = None
 
     async def async_added_to_hass(self) -> None:

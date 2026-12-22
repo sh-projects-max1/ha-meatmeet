@@ -119,3 +119,44 @@ def test_presets():
     assert all(45 <= c <= 80 for _, c in frames.PRESETS)
     assert ("Beef · medium rare · 57 °C", 57) in frames.PRESETS
     assert labels[-1] == "Other · 65 °C"
+
+
+BLE_PROBE_1 = "4d45a63101aabbccddee01bf0a1d0064a50aa50aa50aa50a00000101000000000000000000585e89b500000000e75ced7400000000cc"
+
+
+def test_crc8():
+    raw = bytes.fromhex(BLE_PROBE_1)
+    assert frames.crc8(raw[:-1]) == raw[-1] == 0xCC
+    assert frames.crc8(bytes.fromhex("4d45860158")) == 0x05
+    assert frames.crc8(b"") == 0
+
+
+def test_split_notification():
+    raw = bytes.fromhex(BLE_PROBE_1)
+    assert frames.split_notification(raw) == BLE_PROBE_1[:-2]
+    assert len(BLE_PROBE_1[:-2]) == 106
+    assert frames.decode_probe(frames.split_notification(raw)).index == 1
+    assert frames.split_notification(raw[:-1] + b"\xcd") is None  # bad CRC
+    assert frames.split_notification(bytes.fromhex("4d45860158")) == "4d45860158"  # solicited reply
+    assert frames.split_notification(bytes.fromhex("4d4586015805")) == "4d45860158"  # unsolicited
+    assert frames.split_notification(bytes.fromhex("4d458601")) is None  # shorter than its length says
+    assert frames.split_notification(bytes.fromhex("4d4586015805aa")) is None  # two extra bytes
+    assert frames.split_notification(b"ME") is None
+    assert frames.split_notification(bytes.fromhex("0d45860158")) is None
+
+
+def test_decode_usb_power():
+    assert frames.decode_usb_power("4d45870100") is False
+    assert frames.decode_usb_power("4d45870101") is True
+    assert frames.decode_usb_power("4d45870102") is True
+    assert frames.decode_usb_power("4d45860102") is None
+    assert frames.decode_usb_power("") is None
+    assert frames.decode_usb_power(None) is None
+
+
+def test_normalize_address():
+    assert frames.normalize_address("aa:bb:cc:dd:ee:ff\x00") == "AA:BB:CC:DD:EE:FF"
+    assert frames.normalize_address("AABBCCDDEEFF") == "AA:BB:CC:DD:EE:FF"
+    assert frames.normalize_address("aa:bb:cc:dd:ee") is None
+    assert frames.normalize_address("aa:bb:cc:dd:ee:ff:00") is None
+    assert frames.normalize_address(None) is None

@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.5.0
+
+All in one: the integration now works over **Bluetooth**, through your Meatmeet **account**, or both.
+Add it with an account (as before), or let Home Assistant's Bluetooth discover the base and set it
+up with no account at all. An account entry also connects over Bluetooth whenever Home Assistant can
+reach the base, and uses it first: readings arrive every second and writes are acknowledged in
+about 0.15 s, with the cloud as the fallback.
+
+New: **Keep awake** (switch, keeps the base from switching itself off after about 30 idle minutes
+while on Bluetooth), **USB power** (binary sensor), **Bluetooth** (binary sensor) and **Signal
+strength** (sensor, disabled by default). Each probe is now its own device, "Meatmeet Probe N", and
+probes that appear later (say a second probe lifted out of the base) get their entities without a
+reload.
+
+No entity ids change. The friendly names of probe entities now read "Meatmeet Probe N Temperature"
+instead of "Meatmeet Probe N temperature" because the probe is a device.
+
 ## 0.4.0
 
 New controls: **Probe N target** (number), **Probe N cooking** (switch, refused when the base is
